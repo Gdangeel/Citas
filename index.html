@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Para Mi Amor</title>
+    <style>
+        :root {
+            --bg-color: #050508;
+            --card-bg: rgba(22, 22, 31, 0.85);
+            --accent-color: #ff3366;
+            --text-color: #e2e2e9;
+            --text-muted: #888893;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        /* FONDO HACKER EN VIVO (Lluvia de código Matrix) */
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 0 30px rgba(255, 51, 102, 0.2);
+            border: 1px solid #ff3366;
+            width: 360px;
+            text-align: center;
+            position: relative;
+            backdrop-filter: blur(8px);
+        }
+
+        .icon {
+            font-size: 2rem;
+            color: var(--accent-color);
+            margin-bottom: 10px;
+        }
+
+        h2 {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            letter-spacing: 1px;
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .active {
+            display: block;
+        }
+
+        /* Inputs y Botones Estilo Hacker */
+        input[type="text"] {
+            background-color: #0d0d11;
+            border: 1px solid #3b3b54;
+            color: #00ff66;
+            padding: 12px;
+            border-radius: 6px;
+            width: 80%;
+            text-align: center;
+            font-family: inherit;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 10px rgba(255, 51, 102, 0.3);
+        }
+
+        .btn-group {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        button {
+            background-color: transparent;
+            border: 1px solid var(--accent-color);
+            color: var(--accent-color);
+            padding: 10px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background-color: var(--accent-color);
+            color: white;
+            box-shadow: 0 0 15px rgba(255, 51, 102, 0.6);
+        }
+
+        button:disabled {
+            border-color: #3b3b54;
+            color: #555565;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* Cuadro de la Ruleta */
+        .roulette-box {
+            border: 1px solid #ff3366;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 6px;
+            background: rgba(13, 13, 17, 0.9);
+            font-weight: bold;
+            font-size: 1.2rem;
+            min-height: 28px;
+            box-shadow: inset 0 0 10px rgba(255, 51, 102, 0.2);
+        }
+
+        /* Opciones de Hora */
+        .radio-group {
+            text-align: left;
+            margin: 20px auto;
+            width: 65%;
+        }
+
+        .radio-option {
+            margin: 12px 0;
+            display: flex;
+            align-items: center;
+            font-size: 1.1rem;
+        }
+
+        .radio-option input {
+            margin-right: 15px;
+            transform: scale(1.2);
+            accent-color: var(--accent-color);
+        }
+
+        /* Pantalla Final */
+        .heart {
+            font-size: 4rem;
+            color: var(--accent-color);
+            animation: beat 0.8s infinite alternate;
+            margin: 15px 0;
+        }
+
+        @keyframes beat {
+            to {
+                transform: scale(1.15);
+            }
+        }
+
+        .subtext {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-top: 8px;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+</head>
+
+<body>
+
+    <canvas id="matrix"></canvas>
+
+    <div class="container">
+        <div id="screen1" class="screen active">
+            <div class="icon">🔒</div>
+            <h2>Esto se desbloquea con tu nombre ♥</h2>
+            <input type="text" id="nameInput" placeholder="Escribe tu nombre...">
+            <br>
+            <button onclick="checkName()">Entrar</button>
+            <p id="errorMsg" class="subtext" style="color: #ff3366; display: none;">Intenta con tu nombre real, amor (en minúsculas) 😉</p>
+        </div>
+
+        <div id="screen2" class="screen">
+            <div class="icon">🎰</div>
+            <h2>Propuesta de cita... ¿Qué haremos?</h2>
+            <div id="roulette" class="roulette-box">¡Gira para descubrir!</div>
+            <div class="btn-group">
+                <button id="spinBtn" onclick="startRoulette()">Girar 🔄</button>
+                <button id="acceptBtn" onclick="acceptPlan()" disabled>Aceptar Plan ✓</button>
+            </div>
+        </div>
+
+        <div id="screen3" class="screen">
+            <div class="icon">⏰</div>
+            <h2>¿A qué hora puedes estar lista? ✨</h2>
+            <div class="radio-group">
+                <div class="radio-option"><input type="radio" name="time" value="11:00 AM"> 11:00 AM</div>
+                <div class="radio-option"><input type="radio" name="time" value="12:00 AM"> 12:00 PM</div>
+                <div class="radio-option"><input type="radio" name="time" value="1:00 PM"> 1:00 PM</div>
+                <div class="radio-option"><input type="radio" name="time" value="2:00 PM"> 2:00 PM</div>
+                <div class="radio-option"><input type="radio" name="time" value="3:00 PM"> 3:00 PM</div>
+                <div class="radio-option"><input type="radio" name="time" value="4:00 PM"> 4:00 PM</div>
+                <div class="radio-option"><input type="radio" name="time" value="5:00 PM"> 5:00 PM</div>
+                <div class="radio-option"><input type="radio" name="time" value="6:00 PM"> 6:00 PM</div>
+                <div class="radio-option"><input type="radio" name="time" value="7:00 PM"> 7:00 PM</div>
+                <div class="radio-option"><input type="radio" name="time" value="8:00 PM"> 8:00 PM</div>
+            </div>
+            <button onclick="confirmTime()">Confirmar Todo</button>
+        </div>
+
+        <div id="screen4" class="screen">
+            <div class="heart">♥</div>
+            <h3 style="margin-bottom: 5px; color: #00ff66;">¡Cita Agendada!</h3>
+            <p id="summaryMessage" style="line-height: 1.6; margin: 15px 0; text-align: left; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 6px; font-size: 0.95rem;"></p>
+            <p class="subtext">Pasaré por ti a tu casa, ¡te ves hermosa! 😉</p>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURACIÓN DE PERSONALIZACIÓN ---
+        const NOMBRE_CORRECTO = "sarahi"; // Nombre en minúsculas
+        const PLANES = [
+            "Cine",
+            "Cena Romántica",
+            "Tarde de Picnic",
+            "Ir por Tacos",
+            "Ir por Sushi",
+            "Noche de Juegos",
+            "Ir a comprar el álbum del Mundial y abrir 100 sobres juntos",
+            "Visitar la Fan Zone Oficial del Mundial (Zócalo o Monumento a la Revolución)",
+            "Desayuno futbolero en una terraza del Centro Histórico o la Roma",
+            "Picnic con transmisión en vivo del Mundial en el Parque La Mexicana",
+            "Ir a puntos masivos a intercambiar estampas repetidas del Mundial",
+            "Noche de boliche retro y alitas",
+            "Picnic privado junto al lago en el Bosque de Chapultepec",
+            "Paseo nocturno o al amanecer en lancha por Xochimilco",
+            "Noche de astronomía y observación de estrellas en el Planetario",
+            "Sesión de fotos 'Aesthetic' con tus mejores outfits por la Condesa o Coyoacán",
+            "Noche de spa relajante en pareja",
+            "Ver el atardecer desde el mirador del Monumento a la Revolución o la Torre Latino",
+            "Domingo de museos (Tamayo o Arte Moderno) y paseo en bici por Reforma",
+            "Tour de cafeterías de especialidad y postres en la Roma/Condesa",
+            "Caminata tranquila de viernes por la tarde en el centro de Coyoacán",
+            "Visitar el Palacio de Correos y las escalinatas del MUNAL",
+            "Caminar entre plantas y mercaditos en El Huerto Roma Verde",
+            "Pasar una tarde de lectura y música clásica en el Audiorama de Chapultepec",
+            "Tomar un taller de cerámica juntos para moldear tazas o platos",
+            "Ir a una sesión de pintar",
+            "Elegir un país y cocinar juntos una cena internacional desde cero en casa",
+            "Ir a cenar y jugar Jenga o Monopoly a un café de juegos de mesa",
+            "Armar un setup de cine premium con el colchón en la sala y muchas sábanas",
+            "Búsqueda del tesoro de portadas extrañas o dedicatorias en librerías de viejo",
+            "Tour de tacos nocturno probando uno o dos tacos en diferentes lugares",
+            "Ir a reírse un rato a una noche de Stand-Up Comedy",
+            "Reservar una noche en un hotel boutique de la CDMX y pedir desayuno a la habitación",
+            "Domingo de Brunch largo con pan francés y mimosas sin prisa"
+        ];
+
+        let planSeleccionado = "";
+
+        // Inicializar EmailJS con tu Public Key real
+        emailjs.init("KZHrgkvEjxm13K2Er");
+        // ----------------------------------------
+
+        /* EFECTO MATRIX (FONDO HACKER) */
+        const canvas = document.getElementById('matrix');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const katakana = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789$+-*/=<>!:";
+        const alphabet = katakana.split("");
+
+        const fontSize = 16;
+        const columns = canvas.width / fontSize;
+
+        const rainDrops = [];
+        for (let x = 0; x < columns; x++) {
+            rainDrops[x] = 1;
+        }
+
+        const drawMatrix = () => {
+            ctx.fillStyle = 'rgba(5, 5, 8, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#ff3366';
+            ctx.font = fontSize + 'px monospace';
+
+            for (let i = 0; i < rainDrops.length; i++) {
+                const text = alphabet[Math.floor(Math.random() * alphabet.length)];
+                ctx.fillText(text, i * fontSize, rainDrops[i] * fontSize);
+
+                if (rainDrops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    rainDrops[i] = 0;
+                }
+                rainDrops[i]++;
+            }
+        };
+        setInterval(drawMatrix, 30);
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        /* LÓGICA DEL PROGRAMA */
+        function checkName() {
+            const input = document.getElementById('nameInput').value.trim().toLowerCase();
+            if (input === NOMBRE_CORRECTO) {
+                changeScreen('screen1', 'screen2');
+            } else {
+                document.getElementById('errorMsg').style.display = 'block';
+            }
+        }
+
+        function startRoulette() {
+            const roulette = document.getElementById('roulette');
+            const spinBtn = document.getElementById('spinBtn');
+            const acceptBtn = document.getElementById('acceptBtn');
+
+            spinBtn.disabled = true;
+            acceptBtn.disabled = true;
+
+            let cambios = 0;
+            let maxCambios = 15;
+            let velocidad = 80;
+
+            function alternarOpciones() {
+                if (cambios < maxCambios) {
+                    roulette.innerText = PLANES[Math.floor(Math.random() * PLANES.length)];
+                    cambios++;
+                    setTimeout(alternarOpciones, velocidad);
+                } else {
+                    planSeleccionado = PLANES[Math.floor(Math.random() * PLANES.length)];
+                    roulette.innerText = planSeleccionado;
+
+                    spinBtn.disabled = false;
+                    acceptBtn.disabled = false;
+                }
+            }
+            alternarOpciones();
+        }
+
+        function acceptPlan() {
+            changeScreen('screen2', 'screen3');
+        }
+
+        function confirmTime() {
+            const selectedTime = document.querySelector('input[name="time"]:checked');
+            if (selectedTime) {
+                const horaFinal = selectedTime.value;
+
+                // OBTENER LA FECHA DE HOY AUTOMÁTICAMENTE
+                const opcionesFecha = {
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                };
+                const fechaHoy = new Date().toLocaleDateString('es-ES', opcionesFecha);
+
+                // Capitalizar la primera letra del día de la semana
+                const fechaFinal = fechaHoy.charAt(0).toUpperCase() + fechaHoy.slice(1);
+
+                // Mostrar resumen en la pantalla final
+                document.getElementById('summaryMessage').innerHTML = `
+                    • <b>Fecha:</b> ${fechaFinal}<br>
+                    • <b>Plan:</b> ${planSeleccionado}<br>
+                    • <b>Hora:</b> ${horaFinal}<br>
+                    • <b>Lugar:</b> Tu casa 🏡
+                `;
+
+                changeScreen('screen3', 'screen4');
+
+                // ENVIAR DATA AL CORREO
+                enviarNotificacionPorCorreo(fechaFinal, planSeleccionado, horaFinal);
+            } else {
+                alert("Por favor amor, selecciona una hora.");
+            }
+        }
+
+        function changeScreen(hideId, showId) {
+            document.getElementById(hideId).classList.remove('active');
+            document.getElementById(showId).classList.add('active');
+        }
+
+        function enviarNotificacionPorCorreo(fecha, plan, hora) {
+            const templateParams = {
+                fecha: fecha,
+                plan: plan,
+                hora: hora,
+                lugar: "Tu casa"
+            };
+
+            // Reemplaza 'TU_TEMPLATE_ID_AQUÍ' por el ID que te genere EmailJS (ej: 'template_abc123')
+            emailjs.send('service_zwsbadr', 'template_geg0zgd', templateParams)
+                .then(function(response) {
+                    console.log('¡Correo enviado con éxito!', response.status, response.text);
+                }, function(error) {
+                    console.error('Error al enviar el correo...', error);
+                });
+        }
+    </script>
+</body>
+
+</html>
